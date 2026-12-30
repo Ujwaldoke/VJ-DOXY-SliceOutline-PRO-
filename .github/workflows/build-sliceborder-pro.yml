@@ -1,0 +1,58 @@
+name: Build VJ_DOXY Slice Border FX PRO (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sliceborderpro/**"
+      - ".github/workflows/build-sliceborder-pro.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout plugin source
+        uses: actions/checkout@v4
+
+      - name: Checkout Resolume FFGL SDK
+        uses: actions/checkout@v4
+        with:
+          repository: resolume/ffgl
+          ref: master
+          path: ffgl
+
+      - name: Prepare Visual Studio project
+        shell: pwsh
+        run: |
+          $pluginDir = "ffgl/source/plugins/VJDOXYSliceBorderPRO"
+          New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+          Copy-Item "sliceborderpro/VJDOXYSliceBorderPRO.cpp" "$pluginDir/VJDOXYSliceBorderPRO.cpp"
+          Copy-Item "sliceborderpro/VJDOXYSliceBorderPRO.h" "$pluginDir/VJDOXYSliceBorderPRO.h"
+
+          $project = "ffgl/build/windows/AddSubtract.vcxproj"
+          $filters = "ffgl/build/windows/AddSubtract.vcxproj.filters"
+          $newProject = "ffgl/build/windows/VJDOXYSliceBorderPRO.vcxproj"
+          $newFilters = "ffgl/build/windows/VJDOXYSliceBorderPRO.vcxproj.filters"
+
+          $xml = Get-Content $project -Raw
+          $xml = $xml.Replace("AddSubtract", "VJDOXYSliceBorderPRO")
+          Set-Content -Path $newProject -Value $xml -Encoding utf8
+
+          $filterXml = Get-Content $filters -Raw
+          $filterXml = $filterXml.Replace("AddSubtract", "VJDOXYSliceBorderPRO")
+          Set-Content -Path $newFilters -Value $filterXml -Encoding utf8
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build x64 Release DLL
+        shell: pwsh
+        run: |
+          msbuild ffgl/build/windows/VJDOXYSliceBorderPRO.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir="$((Get-Location).Path)\ffgl\build\windows\" /p:ProjectName=VJDOXYSliceBorderPRO /p:WindowsTargetPlatformVersion=10.0.26100.0
+
+      - name: Upload DLL artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VJ_DOXY_SliceBorderFX_PRO-Windows-x64
+          path: ffgl/binaries/x64/Release/VJDOXYSliceBorderPRO.dll
+          if-no-files-found: error
