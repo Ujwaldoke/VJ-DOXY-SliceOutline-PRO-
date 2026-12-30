@@ -48,7 +48,7 @@ jobs:
       - name: Build x64 Release DLL
         shell: pwsh
         run: |
-          msbuild ffgl/build/windows/VJDOXYDotBulbBorderFX.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir="$((Get-Location).Path)\ffgl\build\windows\" /p:ProjectName=VJDOXYDotBulbBorderFX
+          msbuild ffgl/build/windows/VJDOXYDotBulbBorderFX.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir="$((Get-Location).Path)\ffgl\build\windows\" /p:ProjectName=VJDOXYDotBulbBorderFX /p:WindowsTargetPlatformVersion=10.0.26100.0
 
       - name: Upload DLL artifact
         uses: actions/upload-artifact@v4
