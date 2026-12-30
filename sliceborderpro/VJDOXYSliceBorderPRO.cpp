@@ -3,6 +3,8 @@
 #include <cmath>
 using namespace ffglex;
 
+static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
 enum Params : unsigned int {
     P_BORDER_PRESET, P_ANIMATION, P_THICKNESS, P_GLOW,
     P_RED, P_GREEN, P_BLUE, P_OPACITY,
@@ -194,17 +196,17 @@ FFResult VJDOXYSliceBorderPRO::DeInitGL(){
 }
 FFResult VJDOXYSliceBorderPRO::SetFloatParameter(unsigned int i,float v){
     switch(i){
-    case P_BORDER_PRESET: borderPreset=std::clamp(v,0.0f,14.0f); break;
-    case P_ANIMATION: animation=std::clamp(v,0.0f,14.0f); break;
-    case P_THICKNESS: thickness=0.001f+std::clamp(v,0.0f,1.0f)*0.199f; break;
-    case P_GLOW: glow=std::clamp(v,0.0f,1.0f)*5.0f; break;
-    case P_RED: red=std::clamp(v,0.0f,1.0f); break;
-    case P_GREEN: green=std::clamp(v,0.0f,1.0f); break;
-    case P_BLUE: blue=std::clamp(v,0.0f,1.0f); break;
-    case P_OPACITY: opacity=std::clamp(v,0.0f,1.0f); break;
-    case P_SPEED: speed=0.05f+std::clamp(v,0.0f,1.0f)*3.95f; break;
-    case P_SPACING: spacing=4.0f+std::clamp(v,0.0f,1.0f)*156.0f; break;
-    case P_DOT_SIZE: dotSize=0.02f+std::clamp(v,0.0f,1.0f)*0.43f; break;
+    case P_BORDER_PRESET: borderPreset=clampf(v,0.0f,14.0f); break;
+    case P_ANIMATION: animation=clampf(v,0.0f,14.0f); break;
+    case P_THICKNESS: thickness=0.001f+clampf(v,0.0f,1.0f)*0.199f; break;
+    case P_GLOW: glow=clampf(v,0.0f,1.0f)*5.0f; break;
+    case P_RED: red=clampf(v,0.0f,1.0f); break;
+    case P_GREEN: green=clampf(v,0.0f,1.0f); break;
+    case P_BLUE: blue=clampf(v,0.0f,1.0f); break;
+    case P_OPACITY: opacity=clampf(v,0.0f,1.0f); break;
+    case P_SPEED: speed=0.05f+clampf(v,0.0f,1.0f)*3.95f; break;
+    case P_SPACING: spacing=4.0f+clampf(v,0.0f,1.0f)*156.0f; break;
+    case P_DOT_SIZE: dotSize=0.02f+clampf(v,0.0f,1.0f)*0.43f; break;
     case P_RAINBOW: rainbow=v>0.5f?1.0f:0.0f; break;
     case P_SLICE_EDGE: sliceEdge=v>0.5f?1.0f:0.0f; break;
     default:return FF_FAIL;
