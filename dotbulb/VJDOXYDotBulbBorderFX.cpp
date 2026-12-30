@@ -7,8 +7,10 @@ enum Params : unsigned int { P_BULB_SIZE, P_SPACING, P_THICKNESS, P_GLOW, P_SPEE
 
 static CFFGLPluginInfo PluginInfo(
     PluginFactory<VJDOXYDotBulbBorderFX>,
-    "VJDB", 1, 0, 0, 0, FF_EFFECT,
-    "VJ_DOXY Dot Bulb Border FX - Animated RGB LED border",
+    "VJDB",
+    "VJ_DOXY Dot Bulb Border FX",
+    2, 1, 1, 0, FF_EFFECT,
+    "Animated RGB LED border",
     "VJ_DOXY"
 );
 
