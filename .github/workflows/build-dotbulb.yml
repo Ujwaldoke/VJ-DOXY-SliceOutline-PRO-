@@ -1,0 +1,55 @@
+name: Build VJ_DOXY Dot Bulb Border FX (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "dotbulb/**"
+      - ".github/workflows/build-dotbulb.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout plugin source
+        uses: actions/checkout@v4
+
+      - name: Checkout Resolume FFGL SDK
+        uses: actions/checkout@v4
+        with:
+          repository: resolume/ffgl
+          ref: master
+          path: ffgl
+
+      - name: Prepare Visual Studio project
+        shell: pwsh
+        run: |
+          $pluginDir = "ffgl/source/plugins/VJDOXYDotBulbBorderFX"
+          New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+          Copy-Item "dotbulb/VJDOXYDotBulbBorderFX.cpp" "$pluginDir/VJDOXYDotBulbBorderFX.cpp"
+          Copy-Item "dotbulb/VJDOXYDotBulbBorderFX.h" "$pluginDir/VJDOXYDotBulbBorderFX.h"
+
+          $project = "ffgl/build/windows/AddSubtract.vcxproj"
+          $filters = "ffgl/build/windows/AddSubtract.vcxproj.filters"
+          $newProject = "ffgl/build/windows/VJDOXYDotBulbBorderFX.vcxproj"
+          $newFilters = "ffgl/build/windows/VJDOXYDotBulbBorderFX.vcxproj.filters"
+
+          $xml = Get-Content $project -Raw
+          $xml = $xml.Replace("AddSubtract", "VJDOXYDotBulbBorderFX")
+          Set-Content -Path $newProject -Value $xml -Encoding utf8
+
+          $filterXml = Get-Content $filters -Raw
+          $filterXml = $filterXml.Replace("AddSubtract", "VJDOXYDotBulbBorderFX")
+          Set-Content -Path $newFilters -Value $filterXml -Encoding utf8
+
+      - name: Build x64 Release DLL
+        shell: pwsh
+        run: |
+          msbuild ffgl/build/windows/VJDOXYDotBulbBorderFX.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir="$((Get-Location).Path)\ffgl\build\windows\" /p:ProjectName=VJDOXYDotBulbBorderFX
+
+      - name: Upload DLL artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VJ_DOXY_DotBulbBorderFX-Windows-x64
+          path: ffgl/binaries/x64/Release/VJDOXYDotBulbBorderFX.dll
+          if-no-files-found: error
