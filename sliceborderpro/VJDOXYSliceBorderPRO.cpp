@@ -196,15 +196,15 @@ FFResult VJDOXYSliceBorderPRO::SetFloatParameter(unsigned int i,float v){
     switch(i){
     case P_BORDER_PRESET: borderPreset=std::clamp(v,0.0f,14.0f); break;
     case P_ANIMATION: animation=std::clamp(v,0.0f,14.0f); break;
-    case P_THICKNESS: thickness=std::clamp(v,0.001f,0.20f); break;
-    case P_GLOW: glow=std::clamp(v,0.0f,5.0f); break;
+    case P_THICKNESS: thickness=0.001f+std::clamp(v,0.0f,1.0f)*0.199f; break;
+    case P_GLOW: glow=std::clamp(v,0.0f,1.0f)*5.0f; break;
     case P_RED: red=std::clamp(v,0.0f,1.0f); break;
     case P_GREEN: green=std::clamp(v,0.0f,1.0f); break;
     case P_BLUE: blue=std::clamp(v,0.0f,1.0f); break;
     case P_OPACITY: opacity=std::clamp(v,0.0f,1.0f); break;
-    case P_SPEED: speed=std::clamp(v,0.05f,4.0f); break;
-    case P_SPACING: spacing=std::clamp(v,4.0f,160.0f); break;
-    case P_DOT_SIZE: dotSize=std::clamp(v,0.02f,0.45f); break;
+    case P_SPEED: speed=0.05f+std::clamp(v,0.0f,1.0f)*3.95f; break;
+    case P_SPACING: spacing=4.0f+std::clamp(v,0.0f,1.0f)*156.0f; break;
+    case P_DOT_SIZE: dotSize=0.02f+std::clamp(v,0.0f,1.0f)*0.43f; break;
     case P_RAINBOW: rainbow=v>0.5f?1.0f:0.0f; break;
     case P_SLICE_EDGE: sliceEdge=v>0.5f?1.0f:0.0f; break;
     default:return FF_FAIL;
@@ -215,15 +215,15 @@ float VJDOXYSliceBorderPRO::GetFloatParameter(unsigned int i){
     switch(i){
     case P_BORDER_PRESET:return borderPreset;
     case P_ANIMATION:return animation;
-    case P_THICKNESS:return thickness;
-    case P_GLOW:return glow;
+    case P_THICKNESS:return (thickness-0.001f)/0.199f;
+    case P_GLOW:return glow/5.0f;
     case P_RED:return red;
     case P_GREEN:return green;
     case P_BLUE:return blue;
     case P_OPACITY:return opacity;
-    case P_SPEED:return speed;
-    case P_SPACING:return spacing;
-    case P_DOT_SIZE:return dotSize;
+    case P_SPEED:return (speed-0.05f)/3.95f;
+    case P_SPACING:return (spacing-4.0f)/156.0f;
+    case P_DOT_SIZE:return (dotSize-0.02f)/0.43f;
     case P_RAINBOW:return rainbow;
     case P_SLICE_EDGE:return sliceEdge;
     default:return 0.0f;
