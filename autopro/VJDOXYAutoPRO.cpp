@@ -6,6 +6,7 @@
 #include <cstring>
 #pragma comment(lib, "Bcrypt.lib")
 #pragma comment(lib, "Crypt32.lib")
+#pragma comment(lib, "Advapi32.lib")
 #include "VJDOXYAutoPRO.h"
 #include <chrono>
 #include <cmath>
@@ -105,10 +106,9 @@ static bool verifyLicense(const std::string& payload,const std::string& sig64){
  BYTE hash[32]{};if(!sha256((BYTE*)payload.data(),(ULONG)payload.size(),hash))return false;
  BCRYPT_ALG_HANDLE alg=nullptr;BCRYPT_KEY_HANDLE key=nullptr;bool ok=false;
  if(BCryptOpenAlgorithmProvider(&alg,BCRYPT_RSA_ALGORITHM,nullptr,0)<0)return false;
- struct {BCRYPT_RSAKEY_BLOB h;BYTE exp[3];BYTE mod[256];} blob{};
- blob.h.Magic=BCRYPT_RSAPUBLIC_MAGIC;blob.h.BitLength=2048;blob.h.cbPublicExp=3;blob.h.cbModulus=256;blob.h.cbPrime1=0;blob.h.cbPrime2=0;
- blob.exp[0]=0x01;blob.exp[1]=0x00;blob.exp[2]=0x01;memcpy(blob.mod,kRsaModulus,256);
- if(BCryptImportKeyPair(alg,nullptr,BCRYPT_RSAPUBLIC_BLOB,&key,(PUCHAR)&blob,sizeof(blob),0)>=0){
+ BCRYPT_RSAKEY_BLOB hdr{};hdr.Magic=BCRYPT_RSAPUBLIC_MAGIC;hdr.BitLength=2048;hdr.cbPublicExp=3;hdr.cbModulus=256;
+ std::vector<BYTE> blob(sizeof(hdr)+3+256);memcpy(blob.data(),&hdr,sizeof(hdr));blob[sizeof(hdr)]=0x01;blob[sizeof(hdr)+1]=0x00;blob[sizeof(hdr)+2]=0x01;memcpy(blob.data()+sizeof(hdr)+3,kRsaModulus,256);
+ if(BCryptImportKeyPair(alg,nullptr,BCRYPT_RSAPUBLIC_BLOB,&key,blob.data(),(ULONG)blob.size(),0)>=0){
   BCRYPT_PKCS1_PADDING_INFO pad{BCRYPT_SHA256_ALGORITHM};
   ok=BCryptVerifySignature(key,&pad,hash,32,sig.data(),sigLen,BCRYPT_PAD_PKCS1)>=0;
  }
