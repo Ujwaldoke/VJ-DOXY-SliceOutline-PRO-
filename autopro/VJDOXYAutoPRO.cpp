@@ -1,3 +1,5 @@
+#include <windows.h>
+#include <commdlg.h>
 #include "VJDOXYAutoPRO.h"
 #include <chrono>
 #include <cmath>
@@ -5,9 +7,6 @@
 #include <fstream>
 #include <sstream>
 #include <algorithm>
-#include <windows.h>
-#include <commdlg.h>
-#pragma comment(lib, "Comdlg32.lib")
 
 using namespace ffglex;
 static inline float cf(float v,float a,float b){return v<a?a:(v>b?b:v);}
