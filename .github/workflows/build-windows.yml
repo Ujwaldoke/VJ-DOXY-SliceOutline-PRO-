@@ -1,0 +1,55 @@
+name: Build VJ_DOXY Slice Border FX (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "plugin/**"
+      - ".github/workflows/build-windows.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout plugin source
+        uses: actions/checkout@v4
+
+      - name: Checkout Resolume FFGL SDK
+        uses: actions/checkout@v4
+        with:
+          repository: resolume/ffgl
+          ref: master
+          path: ffgl
+
+      - name: Prepare Visual Studio project
+        shell: pwsh
+        run: |
+          $pluginDir = "ffgl/source/plugins/VJDOXYSliceBorderFX"
+          New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+          Copy-Item "plugin/VJDOXYSliceBorderFX.cpp" "$pluginDir/VJDOXYSliceBorderFX.cpp"
+          Copy-Item "plugin/VJDOXYSliceBorderFX.h" "$pluginDir/VJDOXYSliceBorderFX.h"
+
+          $project = "ffgl/build/windows/AddSubtract.vcxproj"
+          $filters = "ffgl/build/windows/AddSubtract.vcxproj.filters"
+          $newProject = "ffgl/build/windows/VJDOXYSliceBorderFX.vcxproj"
+          $newFilters = "ffgl/build/windows/VJDOXYSliceBorderFX.vcxproj.filters"
+
+          $xml = Get-Content $project -Raw
+          $xml = $xml.Replace("AddSubtract", "VJDOXYSliceBorderFX")
+          Set-Content -Path $newProject -Value $xml -Encoding utf8
+
+          $filterXml = Get-Content $filters -Raw
+          $filterXml = $filterXml.Replace("AddSubtract", "VJDOXYSliceBorderFX")
+          Set-Content -Path $newFilters -Value $filterXml -Encoding utf8
+
+      - name: Build x64 Release DLL
+        shell: pwsh
+        run: |
+          msbuild ffgl/build/windows/VJDOXYSliceBorderFX.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir="$((Get-Location).Path)\ffgl\build\windows\" /p:ProjectName=VJDOXYSliceBorderFX
+
+      - name: Upload DLL artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VJ_DOXY_SliceBorderFX-Windows-x64
+          path: ffgl/binaries/x64/Release/VJDOXYSliceBorderFX.dll
+          if-no-files-found: error
