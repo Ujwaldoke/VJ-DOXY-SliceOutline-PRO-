@@ -6,13 +6,15 @@
 #include <sstream>
 #include <algorithm>
 #include <windows.h>
+#include <commdlg.h>
+#pragma comment(lib, "Comdlg32.lib")
 
 using namespace ffglex;
 static inline float cf(float v,float a,float b){return v<a?a:(v>b?b:v);}
 enum P : unsigned int {
  P_MODE,P_PRESET,P_ANIM,P_WIDTH,P_GLOW,P_SPEED,P_DENSITY,P_GAP,P_TRAIL,
  P_R,P_G,P_B,P_OPACITY,P_COLOR_MODE,P_DIRECTION,P_SOFTNESS,P_PULSE,
- P_RANDOM,P_SYNC,P_XML_AUTO,P_COUNT
+ P_RANDOM,P_SYNC,P_XML_LOAD,P_XML_AUTO,P_COUNT
 };
 static CFFGLPluginInfo PluginInfo(PluginFactory<VJDOXYAutoPRO>,
  "VDAP","VJ_DOXY AUTO PRO ENGINE",2,1,1,0,FF_EFFECT,
@@ -22,6 +24,7 @@ static int gSliceCount=0;
 static bool gXmlFound=false;
 static std::chrono::steady_clock::time_point gScanAt{};
 static std::string gXmlPath;
+static bool gManualXml=false;
 
 static void considerXml(const std::string& path, FILETIME& bestTime) {
  WIN32_FILE_ATTRIBUTE_DATA d{};
@@ -34,6 +37,23 @@ static void considerXml(const std::string& path, FILETIME& bestTime) {
  while((pos=s.find("<Slice ",pos))!=std::string::npos){++n;pos+=7;}
  if(n<=0) return;
  bestTime=d.ftLastWriteTime; gSliceCount=n; gXmlFound=true; gXmlPath=path;
+}
+static bool loadXmlFile(const std::string& path) {
+ std::ifstream f(path.c_str(),std::ios::binary); if(!f) return false;
+ std::ostringstream ss; ss<<f.rdbuf(); std::string s=ss.str();
+ if(s.find("<XmlState")==std::string::npos) return false;
+ int n=0; size_t pos=0;
+ while((pos=s.find("<Slice ",pos))!=std::string::npos){++n;pos+=7;}
+ if(n<=0) return false;
+ gSliceCount=n; gXmlFound=true; gXmlPath=path; gManualXml=true; return true;
+}
+static void openXmlPicker() {
+ char path[MAX_PATH]={0};
+ OPENFILENAMEA ofn{}; ofn.lStructSize=sizeof(ofn); ofn.lpstrFile=path;
+ ofn.nMaxFile=MAX_PATH; ofn.lpstrFilter="Resolume XML (*.xml)\0*.xml\0All files (*.*)\0*.*\0";
+ ofn.nFilterIndex=1; ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+ ofn.lpstrTitle="Load Resolume Advanced Output XML";
+ if(GetOpenFileNameA(&ofn)) loadXmlFile(path);
 }
 static void scanDir(const std::string& dir, FILETIME& bestTime) {
  if(dir.empty()) return;
@@ -110,12 +130,12 @@ void main(){
 
 VJDOXYAutoPRO::VJDOXYAutoPRO():mode(0),preset(0),anim(2),width(.025f),glow(.7f),speed(.35f),density(.35f),gap(.35f),trail(.4f),red(.05f),green(.8f),blue(1.f),opacity(1.f),colorMode(0),direction(0),softness(.2f),pulse(.5f),randomize(0),sync(1),xmlAuto(1){
  SetMinInputs(1);SetMaxInputs(1);
- const char* names[P_COUNT]={"Effect_Mode_22","Style_Preset_20","Animation_Mode_16","Border_Width","Glow","Speed","Density","Gap","Trail_Length","Red","Green","Blue","Opacity","Color_Mode","Direction_Reverse","Edge_Softness","Pulse_Intensity","Randomize","Global_Sync","Auto_XML_Detect"};
+ const char* names[P_COUNT]={"Effect_Mode_22","Style_Preset_20","Animation_Mode_16","Border_Width","Glow","Speed","Density","Gap","Trail_Length","Red","Green","Blue","Opacity","Color_Mode","Direction_Reverse","Edge_Softness","Pulse_Intensity","Randomize","Global_Sync","Load_XML","Auto_XML_Detect"};
  for(unsigned i=0;i<P_COUNT;i++)SetParamInfof(i,names[i],(i>=P_R&&i<=P_B)?(i==P_R?FF_TYPE_RED:(i==P_G?FF_TYPE_GREEN:FF_TYPE_BLUE)):FF_TYPE_STANDARD);
 }
 FFResult VJDOXYAutoPRO::InitGL(const FFGLViewportStruct* vp){if(!shader.Compile(vs,fs))return FF_FAIL;if(!quad.Initialise()){shader.FreeGLResources();return FF_FAIL;}start=std::chrono::steady_clock::now();autoDetectXml();return CFFGLPlugin::InitGL(vp);}
 FFResult VJDOXYAutoPRO::ProcessOpenGL(ProcessOpenGLStruct* p){
- if(!p->numInputTextures||!p->inputTextures[0])return FF_FAIL;if(xmlAuto>.5f)autoDetectXml();
+ if(!p->numInputTextures||!p->inputTextures[0])return FF_FAIL;if(xmlAuto>.5f && !gManualXml)autoDetectXml();
  float t=std::chrono::duration<float>(std::chrono::steady_clock::now()-start).count();
  ScopedShaderBinding sb(shader.GetGLID());ScopedSamplerActivation sa(0);Scoped2DTextureBinding tb(p->inputTextures[0]->Handle);
  shader.Set("InputTexture",0);FFGLTexCoords uv=GetMaxGLTexCoords(*p->inputTextures[0]);shader.Set("MaxUV",uv.s,uv.t);
@@ -123,6 +143,6 @@ FFResult VJDOXYAutoPRO::ProcessOpenGL(ProcessOpenGLStruct* p){
 }
 FFResult VJDOXYAutoPRO::DeInitGL(){shader.FreeGLResources();quad.Release();return FF_SUCCESS;}
 FFResult VJDOXYAutoPRO::SetFloatParameter(unsigned i,float v){
- v=cf(v,0.f,1.f);switch(i){case P_MODE:mode=v;break;case P_PRESET:preset=v;break;case P_ANIM:anim=v;break;case P_WIDTH:width=.002f+v*.12f;break;case P_GLOW:glow=v;break;case P_SPEED:speed=v;break;case P_DENSITY:density=v;break;case P_GAP:gap=v;break;case P_TRAIL:trail=v;break;case P_R:red=v;break;case P_G:green=v;break;case P_B:blue=v;break;case P_OPACITY:opacity=v;break;case P_COLOR_MODE:colorMode=v;break;case P_DIRECTION:direction=v;break;case P_SOFTNESS:softness=v;break;case P_PULSE:pulse=v;break;case P_RANDOM:randomize=v;break;case P_SYNC:sync=v;break;case P_XML_AUTO:xmlAuto=v;break;default:return FF_FAIL;}return FF_SUCCESS;
+ v=cf(v,0.f,1.f);switch(i){case P_MODE:mode=v;break;case P_PRESET:preset=v;break;case P_ANIM:anim=v;break;case P_WIDTH:width=.002f+v*.12f;break;case P_GLOW:glow=v;break;case P_SPEED:speed=v;break;case P_DENSITY:density=v;break;case P_GAP:gap=v;break;case P_TRAIL:trail=v;break;case P_R:red=v;break;case P_G:green=v;break;case P_B:blue=v;break;case P_OPACITY:opacity=v;break;case P_COLOR_MODE:colorMode=v;break;case P_DIRECTION:direction=v;break;case P_SOFTNESS:softness=v;break;case P_PULSE:pulse=v;break;case P_RANDOM:randomize=v;break;case P_SYNC:sync=v;break;case P_XML_LOAD:if(v>.5f)openXmlPicker();break;case P_XML_AUTO:xmlAuto=v;if(v>.5f)gManualXml=false;break;default:return FF_FAIL;}return FF_SUCCESS;
 }
-float VJDOXYAutoPRO::GetFloatParameter(unsigned i){switch(i){case P_MODE:return mode;case P_PRESET:return preset;case P_ANIM:return anim;case P_WIDTH:return (width-.002f)/.12f;case P_GLOW:return glow;case P_SPEED:return speed;case P_DENSITY:return density;case P_GAP:return gap;case P_TRAIL:return trail;case P_R:return red;case P_G:return green;case P_B:return blue;case P_OPACITY:return opacity;case P_COLOR_MODE:return colorMode;case P_DIRECTION:return direction;case P_SOFTNESS:return softness;case P_PULSE:return pulse;case P_RANDOM:return randomize;case P_SYNC:return sync;case P_XML_AUTO:return xmlAuto;default:return 0.f;}}
+float VJDOXYAutoPRO::GetFloatParameter(unsigned i){switch(i){case P_MODE:return mode;case P_PRESET:return preset;case P_ANIM:return anim;case P_WIDTH:return (width-.002f)/.12f;case P_GLOW:return glow;case P_SPEED:return speed;case P_DENSITY:return density;case P_GAP:return gap;case P_TRAIL:return trail;case P_R:return red;case P_G:return green;case P_B:return blue;case P_OPACITY:return opacity;case P_COLOR_MODE:return colorMode;case P_DIRECTION:return direction;case P_SOFTNESS:return softness;case P_PULSE:return pulse;case P_RANDOM:return randomize;case P_SYNC:return sync;case P_XML_LOAD:return 0.f;case P_XML_AUTO:return xmlAuto;default:return 0.f;}}
