@@ -1,0 +1,42 @@
+name: Build VJ_DOXY XML Fire Rails PRO (Windows x64)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "xmlfirerails/**"
+      - ".github/workflows/build-xmlfirerails.yml"
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: resolume/ffgl
+          ref: master
+          path: ffgl
+      - name: Prepare Visual Studio project
+        shell: pwsh
+        run: |
+          $pluginDir = "ffgl/source/plugins/VJDOXYXMLFireRailsPRO"
+          New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+          Copy-Item "xmlfirerails/VJDOXYXMLFireRailsPRO.cpp" "$pluginDir/VJDOXYXMLFireRailsPRO.cpp"
+          Copy-Item "xmlfirerails/VJDOXYXMLFireRailsPRO.h" "$pluginDir/VJDOXYXMLFireRailsPRO.h"
+          $project = "ffgl/build/windows/AddSubtract.vcxproj"
+          $filters = "ffgl/build/windows/AddSubtract.vcxproj.filters"
+          $xml = Get-Content $project -Raw
+          $xml = $xml.Replace("AddSubtract", "VJDOXYXMLFireRailsPRO")
+          Set-Content -Path "ffgl/build/windows/VJDOXYXMLFireRailsPRO.vcxproj" -Value $xml -Encoding utf8
+          $filterXml = Get-Content $filters -Raw
+          $filterXml = $filterXml.Replace("AddSubtract", "VJDOXYXMLFireRailsPRO")
+          Set-Content -Path "ffgl/build/windows/VJDOXYXMLFireRailsPRO.vcxproj.filters" -Value $filterXml -Encoding utf8
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build x64 Release DLL
+        shell: pwsh
+        run: |
+          msbuild ffgl/build/windows/VJDOXYXMLFireRailsPRO.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir="$((Get-Location).Path)\ffgl\build\windows\" /p:ProjectName=VJDOXYXMLFireRailsPRO /p:WindowsTargetPlatformVersion=10.0.26100.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VJ_DOXY_XML_FIRE_RAILS_PRO-Windows-x64
+          path: ffgl/binaries/x64/Release/VJDOXYXMLFireRailsPRO.dll
+          if-no-files-found: error
